@@ -181,11 +181,10 @@ function drawText() {
   if (ref) {
     let size = 28;
     ctx.font = `700 ${size}px ${FONT}`;
-    const label = `${ref} |`;
-    const width = ctx.measureText(label).width;
+    const width = ctx.measureText(ref).width;
     if (width > TEXT_W) size = (size * TEXT_W) / width;
     ctx.font = `700 ${size}px ${FONT}`;
-    fillLine(label, REF_TOP, 42);
+    fillLine(ref, REF_TOP, 42);
   }
 
   // 길면 32px 에서 22px 까지 줄여서 맞춥니다.
