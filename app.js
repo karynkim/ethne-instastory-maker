@@ -40,6 +40,10 @@ const state = {
   pan: { x: 0, y: 0 },
 };
 
+// iPadOS 는 Mac 처럼 보이므로 터치 지원으로 구분합니다.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 const $ = (id) => document.getElementById(id);
 const canvas = $('story');
 const ctx = canvas.getContext('2d');
@@ -62,6 +66,7 @@ async function init() {
     ...Object.entries(pictures).map(async ([key, src]) => { images[key] = await loadImage(src); }),
   ]);
   bind();
+  $('save-hint').hidden = !IOS;
   syncControls();
   render();
   $('save').disabled = false;
@@ -258,17 +263,34 @@ function save() {
     return;
   }
   showError('');
-  canvas.toBlob((blob) => {
-    if (!blob) { showError('이미지를 만들지 못했습니다.'); return; }
-    const now = new Date();
-    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]
-      .map((n) => String(n).padStart(2, '0')).join('');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `ethne-story-${stamp}.png`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  }, 'image/png');
+  const now = new Date();
+  const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map((n) => String(n).padStart(2, '0')).join('');
+  const file = pngFile(`ethne-story-${stamp}.png`);
+
+  // 아이폰·아이패드는 내려받으면 '파일' 앱으로 가므로, 공유 창의 '이미지 저장'으로 갤러리에 넣습니다.
+  if (IOS && navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file] }).catch((error) => {
+      if (error.name !== 'AbortError') download(file); // AbortError: 사용자가 창을 닫음
+    });
+    return;
+  }
+  download(file);
+}
+
+// Safari 는 누른 직후에만 공유 창을 열어 주므로, 기다림 없이(toBlob 대신 toDataURL) 만듭니다.
+function pngFile(name) {
+  const binary = atob(canvas.toDataURL('image/png').split(',')[1]);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new File([bytes], name, { type: 'image/png' });
+}
+
+function download(file) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
 function bind() {
