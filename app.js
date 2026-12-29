@@ -107,11 +107,6 @@ function drawPhotoBackground() {
   } else {
     ctx.fillStyle = '#6f6a66';
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#fcfbfa';
-    ctx.font = `700 40px ${FONT}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('사진을 선택해 주세요', TEXT_X, 1500);
   }
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
   for (const [at, color] of TONES[state.tone].stops) gradient.addColorStop(at, color);
