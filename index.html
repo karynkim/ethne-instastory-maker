@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ethne movement story maker</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section class="controls">
+      <h1>story maker</h1>
+      <p class="sub">ethne movement 인스타그램 스토리 · 1080×1920</p>
+
+      <fieldset>
+        <legend>배경</legend>
+        <div class="seg">
+          <label><input type="radio" name="bg" value="black" checked><span>검정 기본</span></label>
+          <label><input type="radio" name="bg" value="white"><span>흰색 기본</span></label>
+          <label><input type="radio" name="bg" value="photo"><span>내 사진</span></label>
+        </div>
+
+        <div id="photo-options" hidden>
+          <label class="file">
+            <input type="file" id="photo" accept="image/*">
+            <span id="photo-label">사진 선택</span>
+          </label>
+          <p class="hint">미리보기를 끌면 사진 위치가 바뀝니다. 사진을 끌어다 놓아도 됩니다.</p>
+          <label class="range">확대
+            <input type="range" id="zoom" min="1" max="3" step="0.01" value="1" disabled>
+          </label>
+
+          <p class="label">사진 톤</p>
+          <div class="seg">
+            <label><input type="radio" name="tone" value="fade" checked><span>아래 밝게</span></label>
+            <label><input type="radio" name="tone" value="dark"><span>어둡게</span></label>
+            <label><input type="radio" name="tone" value="light"><span>밝게</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>색상</legend>
+        <p class="label">글씨 색</p>
+        <div class="swatches" id="text-colors"></div>
+        <p class="label">로고 색</p>
+        <div class="swatches" id="logo-colors"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>성경 구절</legend>
+        <label class="label" for="ref">본문 위치</label>
+        <input type="text" id="ref" value="롬 10:14-15">
+        <label class="label" for="verse">구절</label>
+        <textarea id="verse" rows="9">¹⁴ 그런즉 그들이 믿지 아니하는 이를 어찌 부르리요 듣지도 못한 이를 어찌 믿으리요 전파하는 자가 없이 어찌 들으리요
+
+¹⁵ 보내심을 받지 아니하였으면 어찌 전파하리요 기록된 바 아름답도다 좋은 소식을 전하는 자들의 발이여 함과 같으니라</textarea>
+        <p class="hint">줄 앞에 “14 ”처럼 쓰면 작은 절 번호(¹⁴)로 바뀝니다. 한글은 개역개정, 영어는 NIV.</p>
+        <p class="warn" id="warn" role="status" hidden></p>
+      </fieldset>
+
+      <button id="save" type="button" disabled>이미지 저장 (1080×1920)</button>
+      <p class="warn" id="error" role="alert" hidden></p>
+    </section>
+
+    <section class="preview">
+      <canvas id="story" width="1080" height="1920" aria-label="스토리 미리보기"></canvas>
+    </section>
+  </main>
+
+  <script src="assets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

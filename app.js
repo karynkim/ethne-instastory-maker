@@ -1,0 +1,323 @@
+// 좌표는 모두 Figma 섹션 407:4916 의 1080×1920 프레임 기준입니다.
+const W = 1080;
+const H = 1920;
+const FONT = 'EthneStory';
+const TEXT_X = 208;
+const TEXT_W = 664;
+const REF_TOP = 465;
+const VERSE_TOP = 587;
+const VERSE_BOTTOM = 1620; // 아래 물결 마크(y 1701) 위 여백
+const LOGO_X = 455.16;
+
+const COLORS = {
+  offWhite: { name: '오프화이트', value: '#fcfbfa' },
+  black: { name: '검정', value: '#0d0600' },
+  yellow: { name: '옐로우', value: '#e6f200' },
+  gray: { name: '회색', value: '#a3a3a3' },
+};
+
+// 배경별로 고를 수 있는 색. 첫 번째가 기본값.
+const RULES = {
+  black: { text: ['offWhite', 'yellow'], logo: ['offWhite'] },
+  white: { text: ['black'], logo: ['gray'] },
+  photo: { text: ['offWhite', 'black'], logo: ['offWhite', 'black'] },
+};
+
+// 사진 톤 (Figma 사진 시안 3종). text/logo 는 톤을 고를 때의 기본색.
+const TONES = {
+  fade: { stops: [[0.36745, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0.7)']], text: 'offWhite', logo: 'offWhite' },
+  dark: { stops: [[0, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0.6)']], text: 'offWhite', logo: 'offWhite' },
+  light: { stops: [[0.36745, 'rgba(255,255,255,0.871)'], [1, 'rgba(255,255,255,0.859)']], text: 'black', logo: 'black' },
+};
+
+const state = {
+  bg: 'black',
+  tone: 'fade',
+  text: { black: 'offWhite', white: 'black', photo: 'offWhite' },
+  logo: { black: 'offWhite', white: 'gray', photo: 'offWhite' },
+  photo: null, // ImageBitmap
+  zoom: 1,
+  pan: { x: 0, y: 0 },
+};
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('story');
+const ctx = canvas.getContext('2d');
+const images = {};
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('이미지를 불러오지 못했습니다'));
+    img.src = src;
+  });
+}
+
+async function init() {
+  const { fontBold, ...pictures } = window.STORY_ASSETS;
+  const font = new FontFace(FONT, `url(${fontBold})`, { weight: '700' });
+  await Promise.all([
+    font.load().then((f) => document.fonts.add(f)),
+    ...Object.entries(pictures).map(async ([key, src]) => { images[key] = await loadImage(src); }),
+  ]);
+  bind();
+  syncControls();
+  render();
+  $('save').disabled = false;
+}
+
+// ---------- 그리기 ----------
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  if (state.bg === 'photo') drawPhotoBackground();
+  else drawDefaultBackground();
+  drawText();
+  drawLogo();
+}
+
+function drawDefaultBackground() {
+  const black = state.bg === 'black';
+  ctx.fillStyle = black ? '#28241f' : '#fcfbfa';
+  ctx.fillRect(0, 0, W, H);
+  const a = images[black ? 'contoursBlackA' : 'contoursWhiteA'];
+  const b = images[black ? 'contoursBlackB' : 'contoursWhiteB'];
+  const [ax, ay] = black ? [-752.59, 428.93] : [-751, 407];
+  ctx.drawImage(a, ax, ay, 1780.81, 2040.19);
+  ctx.drawImage(b, 620.99, -432.98, 869.56, 1601.25);
+}
+
+// 사진은 화면을 꽉 채우고(cover), 남는 부분 안에서만 움직입니다.
+function photoRect() {
+  const { width, height } = state.photo;
+  const scale = Math.max(W / width, H / height) * state.zoom;
+  const w = width * scale;
+  const h = height * scale;
+  const maxX = (w - W) / 2;
+  const maxY = (h - H) / 2;
+  state.pan.x = Math.min(maxX, Math.max(-maxX, state.pan.x));
+  state.pan.y = Math.min(maxY, Math.max(-maxY, state.pan.y));
+  return [(W - w) / 2 + state.pan.x, (H - h) / 2 + state.pan.y, w, h];
+}
+
+function drawPhotoBackground() {
+  if (state.photo) {
+    ctx.drawImage(state.photo, ...photoRect());
+  } else {
+    ctx.fillStyle = '#6f6a66';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fcfbfa';
+    ctx.font = `700 40px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('사진을 선택해 주세요', TEXT_X, 1500);
+  }
+  const gradient = ctx.createLinearGradient(0, 0, 0, H);
+  for (const [at, color] of TONES[state.tone].stops) gradient.addColorStop(at, color);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawLogo() {
+  const color = state.logo[state.bg];
+  if (state.bg === 'photo') {
+    const wave = images[color === 'black' ? 'waveBlack' : 'waveWhite'];
+    ctx.drawImage(wave, 455.15, 1701, 169.37, 16.89);
+    return;
+  }
+  const y = 222.39;
+  if (color === 'gray') {
+    ctx.drawImage(images.grayWave, LOGO_X + 0.15, y, 169.37, 16.89);
+    ctx.drawImage(images.grayEthne, LOGO_X + 0.15, y + 22.79, 89.49, 25.52);
+    ctx.drawImage(images.grayMovement, LOGO_X + 0.15, y + 58.84, 169.35, 24.52);
+    return;
+  }
+  // 제공 파일(62×32, 여백 포함)의 물결 폭 54.06 을 시안의 169.68 에 맞춥니다.
+  const k = 169.68 / 54.061;
+  const img = images[color === 'black' ? 'logoBlack' : 'logoWhite'];
+  ctx.drawImage(img, LOGO_X - 3.92 * k, y - 2.437 * k, 62 * k, 32 * k);
+}
+
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function superscriptVerseNumbers(text) {
+  return text.replace(/^(\d{1,3})(?=\s+\D)/gm, (n) => [...n].map((d) => SUPERSCRIPT[d]).join(''));
+}
+
+// 띄어쓰기 단위로 줄바꿈하고, 한 단어가 폭보다 길 때만 글자 단위로 자릅니다.
+function wrap(text, maxWidth) {
+  const lines = [];
+  for (const paragraph of text.split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width <= maxWidth) { line = next; continue; }
+      if (line) lines.push(line);
+      line = '';
+      for (const ch of word) {
+        if (line && ctx.measureText(line + ch).width > maxWidth) { lines.push(line); line = ''; }
+        line += ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+// CSS 의 line box 처럼 글자를 줄 높이 가운데에 놓습니다.
+function fillLine(text, top, lineHeight) {
+  const m = ctx.measureText('가Ag');
+  const ascent = m.fontBoundingBoxAscent;
+  const descent = m.fontBoundingBoxDescent;
+  ctx.fillText(text, TEXT_X, top + (lineHeight - ascent - descent) / 2 + ascent);
+}
+
+function drawText() {
+  ctx.fillStyle = COLORS[state.text[state.bg]].value;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  const ref = $('ref').value.trim();
+  if (ref) {
+    let size = 28;
+    ctx.font = `700 ${size}px ${FONT}`;
+    const label = `${ref} |`;
+    const width = ctx.measureText(label).width;
+    if (width > TEXT_W) size = (size * TEXT_W) / width;
+    ctx.font = `700 ${size}px ${FONT}`;
+    fillLine(label, REF_TOP, 42);
+  }
+
+  // 길면 32px 에서 22px 까지 줄여서 맞춥니다.
+  const verse = superscriptVerseNumbers($('verse').value.trim());
+  let size = 33;
+  let lines;
+  let lineHeight;
+  do {
+    size -= 1;
+    ctx.font = `700 ${size}px ${FONT}`;
+    lineHeight = size * 1.5;
+    lines = wrap(verse, TEXT_W);
+  } while (size > 22 && VERSE_TOP + lines.length * lineHeight > VERSE_BOTTOM);
+
+  const fits = Math.floor((VERSE_BOTTOM - VERSE_TOP) / lineHeight);
+  lines.slice(0, fits).forEach((line, i) => fillLine(line, VERSE_TOP + i * lineHeight, lineHeight));
+
+  const warn = $('warn');
+  warn.hidden = size === 32 && lines.length <= fits;
+  warn.textContent = lines.length > fits
+    ? `구절이 너무 길어 ${lines.length - fits}줄이 잘렸습니다. 구절을 나눠 주세요.`
+    : `구절이 길어 글씨를 ${size}px 로 줄였습니다 (기본 32px).`;
+}
+
+// ---------- 조작 ----------
+
+function swatches(container, group, keys, selected, onPick) {
+  container.replaceChildren(...keys.map((key) => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="radio" name="${group}" value="${key}"><span><i style="background:${COLORS[key].value}"></i>${COLORS[key].name}</span>`;
+    const input = label.querySelector('input');
+    input.checked = key === selected;
+    input.addEventListener('change', () => onPick(key));
+    return label;
+  }));
+}
+
+function syncControls() {
+  const { bg } = state;
+  $('photo-options').hidden = bg !== 'photo';
+  canvas.classList.toggle('draggable', bg === 'photo' && !!state.photo);
+  swatches($('text-colors'), 'text', RULES[bg].text, state.text[bg], (key) => { state.text[bg] = key; render(); });
+  swatches($('logo-colors'), 'logo', RULES[bg].logo, state.logo[bg], (key) => { state.logo[bg] = key; render(); });
+}
+
+function showError(message) {
+  $('error').textContent = message;
+  $('error').hidden = !message;
+}
+
+async function setPhoto(file) {
+  if (!file) return;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    state.photo?.close();
+    state.photo = bitmap;
+  } catch {
+    showError('이 사진 형식은 브라우저에서 열 수 없습니다. JPG 나 PNG 로 바꿔 주세요. (HEIC 는 Safari 에서만 열립니다)');
+    return;
+  }
+  showError('');
+  state.zoom = 1;
+  state.pan = { x: 0, y: 0 };
+  state.bg = 'photo';
+  document.querySelector('input[name=bg][value=photo]').checked = true;
+  $('zoom').value = 1;
+  $('zoom').disabled = false;
+  $('photo-label').textContent = `사진 바꾸기 (${file.name})`;
+  syncControls();
+  render();
+}
+
+function save() {
+  if (state.bg === 'photo' && !state.photo) {
+    showError('먼저 사진을 선택해 주세요.');
+    return;
+  }
+  showError('');
+  canvas.toBlob((blob) => {
+    if (!blob) { showError('이미지를 만들지 못했습니다.'); return; }
+    const now = new Date();
+    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map((n) => String(n).padStart(2, '0')).join('');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `ethne-story-${stamp}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }, 'image/png');
+}
+
+function bind() {
+  document.querySelectorAll('input[name=bg]').forEach((input) => input.addEventListener('change', () => {
+    state.bg = input.value;
+    showError('');
+    syncControls();
+    render();
+  }));
+  document.querySelectorAll('input[name=tone]').forEach((input) => input.addEventListener('change', () => {
+    state.tone = input.value;
+    state.text.photo = TONES[state.tone].text;
+    state.logo.photo = TONES[state.tone].logo;
+    syncControls();
+    render();
+  }));
+  $('ref').addEventListener('input', render);
+  $('verse').addEventListener('input', render);
+  $('photo').addEventListener('change', (e) => setPhoto(e.target.files[0]));
+  $('zoom').addEventListener('input', (e) => { state.zoom = Number(e.target.value); render(); });
+  $('save').addEventListener('click', save);
+
+  let last = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.bg !== 'photo' || !state.photo) return;
+    last = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const k = W / canvas.getBoundingClientRect().width;
+    state.pan.x += (e.clientX - last.x) * k;
+    state.pan.y += (e.clientY - last.y) * k;
+    last = { x: e.clientX, y: e.clientY };
+    render();
+  });
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { last = null; });
+
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    setPhoto(e.dataTransfer.files[0]);
+  });
+}
+
+init().catch((error) => showError(`불러오기 실패: ${error.message}`));
