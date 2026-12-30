@@ -193,7 +193,9 @@ function drawText() {
   ctx.font = `500 ${titleSize}px ${FONT}`;
   fillLine(title, TITLE_TOP, TITLE_SIZE * 1.5);
 
-  const ref = $('ref').value.trim().replace(/\s*[~～〜∼]\s*/g, '-'); // 14~15 → 14-15
+  const ref = $('ref').value.trim()
+    .replace(/\s*[~～〜∼]\s*/g, '-') // 14~15 → 14-15
+    .replace(/(\d)\s*[:：]\s*(?=\d)/g, '$1:'); // 10: 14 → 10:14
   const verseBottom = ref ? TEXT_BOTTOM - REF_GAP - REF_LINE : TEXT_BOTTOM;
 
   // 길면 32px 에서 22px 까지 줄여서 맞춥니다.
