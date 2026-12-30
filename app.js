@@ -5,6 +5,7 @@ const FONT = 'EthneStory';
 const TEXT_X = 208;
 const TEXT_W = 664;
 const TITLES = ['오늘의 말씀', '오늘의 묵상']; // 기본 제목. 첫 번째가 기본값.
+const NO_TITLE = '__none__'; // '제목 없음' 을 고른 상태
 const TITLE_STORE = 'ethne-story-titles';
 const TITLE_SIZE = 42;
 const TITLE_TOP = 583; // 위치 고정. 구절과 장절은 이 아래로 흐릅니다.
@@ -184,12 +185,13 @@ function drawText() {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
+  const title = state.title === NO_TITLE ? '' : state.title; // 없어도 구절 위치는 그대로
   let titleSize = TITLE_SIZE;
   ctx.font = `500 ${titleSize}px ${FONT}`;
-  const titleWidth = ctx.measureText(state.title).width;
+  const titleWidth = ctx.measureText(title).width;
   if (titleWidth > TEXT_W) titleSize = (titleSize * TEXT_W) / titleWidth;
   ctx.font = `500 ${titleSize}px ${FONT}`;
-  fillLine(state.title, TITLE_TOP, TITLE_SIZE * 1.5);
+  fillLine(title, TITLE_TOP, TITLE_SIZE * 1.5);
 
   const ref = $('ref').value.trim();
   const verseBottom = ref ? TEXT_BOTTOM - REF_GAP - REF_LINE : TEXT_BOTTOM;
@@ -248,7 +250,7 @@ function loadTitles() {
     if (Array.isArray(saved.custom)) {
       state.customTitles = saved.custom.filter((t) => typeof t === 'string' && t.trim() && !TITLES.includes(t));
     }
-    if ([...TITLES, ...state.customTitles].includes(saved.selected)) state.title = saved.selected;
+    if ([...TITLES, ...state.customTitles, NO_TITLE].includes(saved.selected)) state.title = saved.selected;
   } catch { /* 저장소를 못 쓰면 기본 제목으로 시작 */ }
 }
 
@@ -264,6 +266,7 @@ function pickTitle(title) {
 function syncTitles() {
   $('title').replaceChildren(
     ...[...TITLES, ...state.customTitles].map((t) => new Option(t, t, false, t === state.title)),
+    new Option('제목 없음', NO_TITLE, false, state.title === NO_TITLE),
     new Option('+ 새 제목 추가', ''), // 빈 값 = 추가 칸 열기
   );
   $('title-new').hidden = true;
