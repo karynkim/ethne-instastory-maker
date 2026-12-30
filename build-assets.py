@@ -30,7 +30,7 @@ FILES = {
     "contoursBlackB": (A / "contours-black-b.svg", SVG),
     "contoursWhiteA": (A / "contours-white-a.svg", SVG),
     "contoursWhiteB": (A / "contours-white-b.svg", SVG),
-    "fontBold": (ROOT / "ethne-fonts" / "web" / "IBMPlexSansKR-Bold.woff2", WOFF2),
+    "fontMedium": (HERE / "fonts" / "IBMPlexSansKR-Medium.woff2", WOFF2),
 }
 
 

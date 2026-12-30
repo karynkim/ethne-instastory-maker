@@ -65,8 +65,8 @@ function loadImage(src) {
 }
 
 async function init() {
-  const { fontBold, ...pictures } = window.STORY_ASSETS;
-  const font = new FontFace(FONT, `url(${fontBold})`, { weight: '700' });
+  const { fontMedium, ...pictures } = window.STORY_ASSETS;
+  const font = new FontFace(FONT, `url(${fontMedium})`, { weight: '500' });
   await Promise.all([
     font.load().then((f) => document.fonts.add(f)),
     ...Object.entries(pictures).map(async ([key, src]) => { images[key] = await loadImage(src); }),
@@ -179,7 +179,7 @@ function drawText() {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
-  ctx.font = `700 ${TITLE_SIZE}px ${FONT}`;
+  ctx.font = `500 ${TITLE_SIZE}px ${FONT}`;
   fillLine(TITLE, TITLE_TOP, TITLE_SIZE * 1.5);
 
   const ref = $('ref').value.trim();
@@ -192,7 +192,7 @@ function drawText() {
   let lineHeight;
   do {
     size -= 1;
-    ctx.font = `700 ${size}px ${FONT}`;
+    ctx.font = `500 ${size}px ${FONT}`;
     lineHeight = size * 1.5;
     lines = wrap(verse, TEXT_W);
   } while (size > 22 && VERSE_TOP + lines.length * lineHeight > verseBottom);
@@ -204,10 +204,10 @@ function drawText() {
   // 장절은 구절이 끝나는 곳을 따라 내려갑니다.
   if (ref) {
     let refSize = 28;
-    ctx.font = `700 ${refSize}px ${FONT}`;
+    ctx.font = `500 ${refSize}px ${FONT}`;
     const width = ctx.measureText(ref).width;
     if (width > TEXT_W) refSize = (refSize * TEXT_W) / width;
-    ctx.font = `700 ${refSize}px ${FONT}`;
+    ctx.font = `500 ${refSize}px ${FONT}`;
     const refTop = verse ? VERSE_TOP + shown.length * lineHeight + REF_GAP : VERSE_TOP;
     fillLine(ref, refTop, REF_LINE);
   }
