@@ -4,9 +4,10 @@ const H = 1920;
 const FONT = 'EthneStory';
 const TEXT_X = 208;
 const TEXT_W = 664;
-const TITLE = '오늘의 묵상'; // 위치 고정. 구절과 장절은 이 아래로 흐릅니다.
+const TITLES = ['오늘의 묵상', '오늘의 말씀']; // 기본 제목. 첫 번째가 기본값.
+const TITLE_STORE = 'ethne-story-titles';
 const TITLE_SIZE = 42;
-const TITLE_TOP = 583;
+const TITLE_TOP = 583; // 위치 고정. 구절과 장절은 이 아래로 흐릅니다.
 const VERSE_TOP = 699;
 const REF_GAP = 50; // 구절 끝과 장절 사이
 const REF_LINE = 42;
@@ -37,6 +38,8 @@ const TONES = {
 };
 
 const state = {
+  title: TITLES[0],
+  customTitles: [],
   bg: 'black',
   tone: 'fade',
   text: { black: 'offWhite', white: 'black', photo: 'offWhite' },
@@ -71,7 +74,9 @@ async function init() {
     font.load().then((f) => document.fonts.add(f)),
     ...Object.entries(pictures).map(async ([key, src]) => { images[key] = await loadImage(src); }),
   ]);
+  loadTitles();
   bind();
+  syncTitles();
   $('save-hint').hidden = !IOS;
   syncControls();
   render();
@@ -179,8 +184,12 @@ function drawText() {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
-  ctx.font = `500 ${TITLE_SIZE}px ${FONT}`;
-  fillLine(TITLE, TITLE_TOP, TITLE_SIZE * 1.5);
+  let titleSize = TITLE_SIZE;
+  ctx.font = `500 ${titleSize}px ${FONT}`;
+  const titleWidth = ctx.measureText(state.title).width;
+  if (titleWidth > TEXT_W) titleSize = (titleSize * TEXT_W) / titleWidth;
+  ctx.font = `500 ${titleSize}px ${FONT}`;
+  fillLine(state.title, TITLE_TOP, TITLE_SIZE * 1.5);
 
   const ref = $('ref').value.trim();
   const verseBottom = ref ? TEXT_BOTTOM - REF_GAP - REF_LINE : TEXT_BOTTOM;
@@ -230,6 +239,43 @@ function swatches(container, group, keys, selected, onPick) {
     input.addEventListener('change', () => onPick(key));
     return label;
   }));
+}
+
+// 추가한 제목과 마지막 선택은 이 브라우저(localStorage)에만 저장됩니다.
+function loadTitles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TITLE_STORE)) || {};
+    if (Array.isArray(saved.custom)) {
+      state.customTitles = saved.custom.filter((t) => typeof t === 'string' && t.trim() && !TITLES.includes(t));
+    }
+    if ([...TITLES, ...state.customTitles].includes(saved.selected)) state.title = saved.selected;
+  } catch { /* 저장소를 못 쓰면 기본 제목으로 시작 */ }
+}
+
+function pickTitle(title) {
+  state.title = title;
+  try {
+    localStorage.setItem(TITLE_STORE, JSON.stringify({ custom: state.customTitles, selected: title }));
+  } catch { /* 저장이 막혀 있어도 이번 화면에서는 동작 */ }
+  syncTitles();
+  render();
+}
+
+function syncTitles() {
+  $('title').replaceChildren(
+    ...[...TITLES, ...state.customTitles].map((t) => new Option(t, t, false, t === state.title)),
+    new Option('+ 새 제목 추가', ''), // 빈 값 = 추가 칸 열기
+  );
+  $('title-new').hidden = true;
+  $('title-delete').hidden = !state.customTitles.includes(state.title);
+}
+
+function addTitle() {
+  const title = $('title-input').value.trim().replace(/\s+/g, ' ');
+  if (!title) { $('title-input').focus(); return; }
+  if (!TITLES.includes(title) && !state.customTitles.includes(title)) state.customTitles.push(title);
+  $('title-input').value = '';
+  pickTitle(title);
 }
 
 function syncControls() {
@@ -317,6 +363,21 @@ function bind() {
     syncControls();
     render();
   }));
+  $('title').addEventListener('change', (e) => {
+    if (e.target.value) { pickTitle(e.target.value); return; }
+    $('title-new').hidden = false;
+    $('title-delete').hidden = true;
+    $('title-input').focus();
+  });
+  $('title-add').addEventListener('click', addTitle);
+  $('title-cancel').addEventListener('click', syncTitles);
+  $('title-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addTitle(); } // 한글 조합 중 Enter 는 무시
+  });
+  $('title-delete').addEventListener('click', () => {
+    state.customTitles = state.customTitles.filter((t) => t !== state.title);
+    pickTitle(TITLES[0]);
+  });
   $('ref').addEventListener('input', render);
   $('verse').addEventListener('input', render);
   $('photo').addEventListener('change', (e) => setPhoto(e.target.files[0]));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ethne movement story maker</title>
   <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main>
@@ -50,6 +50,17 @@
 
       <fieldset>
         <legend>성경 구절</legend>
+        <label class="label" for="title">제목</label>
+        <div class="row">
+          <select id="title"></select>
+          <button type="button" class="small" id="title-delete" hidden>삭제</button>
+        </div>
+        <div class="row" id="title-new" hidden>
+          <input type="text" id="title-input" maxlength="40" placeholder="예: 이번 주 말씀" aria-label="새 제목">
+          <button type="button" class="small" id="title-add">추가</button>
+          <button type="button" class="small" id="title-cancel">취소</button>
+        </div>
+        <p class="hint">추가한 제목은 지금 쓰는 브라우저에만 저장됩니다.</p>
         <label class="label" for="ref">본문 위치</label>
         <input type="text" id="ref" value="롬 10:14-15">
         <label class="label" for="verse">구절</label>
@@ -70,7 +81,7 @@
     </section>
   </main>
 
-  <script src="assets.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="assets.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
