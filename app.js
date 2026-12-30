@@ -1,13 +1,19 @@
-// 좌표는 모두 Figma 섹션 407:4916 의 1080×1920 프레임 기준입니다.
+// 좌표는 모두 1080×1920 프레임 기준입니다.
 const W = 1080;
 const H = 1920;
 const FONT = 'EthneStory';
 const TEXT_X = 208;
 const TEXT_W = 664;
-const REF_TOP = 465;
-const VERSE_TOP = 587;
-const VERSE_BOTTOM = 1620; // 아래 물결 마크(y 1701) 위 여백
-const LOGO_X = 455.16;
+const TITLE = '오늘의 묵상'; // 위치 고정. 구절과 장절은 이 아래로 흐릅니다.
+const TITLE_SIZE = 42;
+const TITLE_TOP = 583;
+const VERSE_TOP = 699;
+const REF_GAP = 50; // 구절 끝과 장절 사이
+const REF_LINE = 42;
+const TEXT_BOTTOM = 1600; // 아래 로고(y 1670) 위 여백
+const LOGO_W = 152;
+const LOGO_X = (W - LOGO_W) / 2;
+const LOGO_Y = 1670;
 
 const COLORS = {
   offWhite: { name: '오프화이트', value: '#fcfbfa' },
@@ -121,22 +127,18 @@ function drawPhotoBackground() {
 
 function drawLogo() {
   const color = state.logo[state.bg];
-  if (state.bg === 'photo') {
-    const wave = images[color === 'black' ? 'waveBlack' : 'waveWhite'];
-    ctx.drawImage(wave, 455.15, 1701, 169.37, 16.89);
-    return;
-  }
-  const y = 222.39;
   if (color === 'gray') {
-    ctx.drawImage(images.grayWave, LOGO_X + 0.15, y, 169.37, 16.89);
-    ctx.drawImage(images.grayEthne, LOGO_X + 0.15, y + 22.79, 89.49, 25.52);
-    ctx.drawImage(images.grayMovement, LOGO_X + 0.15, y + 58.84, 169.35, 24.52);
+    // 회색 로고는 세 조각이라 원래 폭 169.37 을 기준으로 함께 줄입니다.
+    const g = LOGO_W / 169.37;
+    ctx.drawImage(images.grayWave, LOGO_X, LOGO_Y, 169.37 * g, 16.89 * g);
+    ctx.drawImage(images.grayEthne, LOGO_X, LOGO_Y + 22.79 * g, 89.49 * g, 25.52 * g);
+    ctx.drawImage(images.grayMovement, LOGO_X, LOGO_Y + 58.84 * g, 169.35 * g, 24.52 * g);
     return;
   }
-  // 제공 파일(62×32, 여백 포함)의 물결 폭 54.06 을 시안의 169.68 에 맞춥니다.
-  const k = 169.68 / 54.061;
+  // 제공 파일(62×32, 여백 포함)의 물결 폭 54.06 을 로고 폭에 맞춥니다.
+  const k = LOGO_W / 54.061;
   const img = images[color === 'black' ? 'logoBlack' : 'logoWhite'];
-  ctx.drawImage(img, LOGO_X - 3.92 * k, y - 2.437 * k, 62 * k, 32 * k);
+  ctx.drawImage(img, LOGO_X - 3.92 * k, LOGO_Y - 2.437 * k, 62 * k, 32 * k);
 }
 
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -177,15 +179,11 @@ function drawText() {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
 
+  ctx.font = `700 ${TITLE_SIZE}px ${FONT}`;
+  fillLine(TITLE, TITLE_TOP, TITLE_SIZE * 1.5);
+
   const ref = $('ref').value.trim();
-  if (ref) {
-    let size = 28;
-    ctx.font = `700 ${size}px ${FONT}`;
-    const width = ctx.measureText(ref).width;
-    if (width > TEXT_W) size = (size * TEXT_W) / width;
-    ctx.font = `700 ${size}px ${FONT}`;
-    fillLine(ref, REF_TOP, 42);
-  }
+  const verseBottom = ref ? TEXT_BOTTOM - REF_GAP - REF_LINE : TEXT_BOTTOM;
 
   // 길면 32px 에서 22px 까지 줄여서 맞춥니다.
   const verse = superscriptVerseNumbers($('verse').value.trim());
@@ -197,10 +195,22 @@ function drawText() {
     ctx.font = `700 ${size}px ${FONT}`;
     lineHeight = size * 1.5;
     lines = wrap(verse, TEXT_W);
-  } while (size > 22 && VERSE_TOP + lines.length * lineHeight > VERSE_BOTTOM);
+  } while (size > 22 && VERSE_TOP + lines.length * lineHeight > verseBottom);
 
-  const fits = Math.floor((VERSE_BOTTOM - VERSE_TOP) / lineHeight);
-  lines.slice(0, fits).forEach((line, i) => fillLine(line, VERSE_TOP + i * lineHeight, lineHeight));
+  const fits = Math.floor((verseBottom - VERSE_TOP) / lineHeight);
+  const shown = lines.slice(0, fits);
+  shown.forEach((line, i) => fillLine(line, VERSE_TOP + i * lineHeight, lineHeight));
+
+  // 장절은 구절이 끝나는 곳을 따라 내려갑니다.
+  if (ref) {
+    let refSize = 28;
+    ctx.font = `700 ${refSize}px ${FONT}`;
+    const width = ctx.measureText(ref).width;
+    if (width > TEXT_W) refSize = (refSize * TEXT_W) / width;
+    ctx.font = `700 ${refSize}px ${FONT}`;
+    const refTop = verse ? VERSE_TOP + shown.length * lineHeight + REF_GAP : VERSE_TOP;
+    fillLine(ref, refTop, REF_LINE);
+  }
 
   const warn = $('warn');
   warn.hidden = size === 32 && lines.length <= fits;
